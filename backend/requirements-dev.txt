@@ -1,0 +1,5 @@
+# Dependances de test (non installees dans l'image de production)
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27
+onnx>=1.16

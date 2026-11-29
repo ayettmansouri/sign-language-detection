@@ -1,0 +1,60 @@
+# Source unique des hyperparametres, seuils et chemins du pipeline.
+# Suivi par DVC (section `params:` de dvc.yaml) : modifier une valeur => l'etape concernee est rejouee.
+
+data:
+  yaml_path: data/raw/data.yaml
+  fail_on_leakage: false        # true => dvc repro echoue si une image est dans 2 decoupages
+  roboflow:                     # utilise uniquement par src/data/ingest.py (cle via ROBOFLOW_API_KEY)
+    workspace: david-lee-d0rhs
+    project: american-sign-language-letters
+    version: 1                  # a aligner sur la version reellement utilisee
+
+train:
+  model: yolov8n.pt             # poids pre-entraines COCO
+  imgsz: 416
+  epochs: 50
+  batch: 16
+  seed: 0
+  workers: 4
+  device: ""                    # "" = automatique (GPU si disponible) ; "cpu", "0", ...
+  run_name: e1_yolov8n
+  project_dir: runs/train       # dossier de sortie d'Ultralytics (ignore par Git)
+  output_model: models/best.pt
+
+export:
+  imgsz: 416
+  output_onnx: models/best.onnx
+
+evaluate:
+  split: test                   # decoupage utilise pour les metriques finales
+  bench_runs: 50                # nombre d'inferences pour mesurer la latence ONNX
+  conf: 0.25                    # seuils utilises par le moteur d'inference (latence / reference drift)
+  iou: 0.45
+  reference_max_images: 500     # images utilisees pour la distribution de reference du drift
+
+gate:                           # "quality gate" : un modele qui echoue n'est jamais promu
+  min_map50: 0.90
+  min_map50_95: 0.65
+  max_latency_ms_p95: 100       # latence ONNX (CPU) cible : ENF-01
+  min_improvement: 0.0          # gain de mAP@0.5 requis sur le modele en production
+
+mlflow:
+  tracking_uri: sqlite:///mlruns/mlflow.db   # surchargee par la variable MLFLOW_TRACKING_URI
+  experiment_name: sign-language-pipeline
+
+registry:
+  model_name: sign-language-yolov8
+  staging_alias: staging
+  production_alias: production
+
+monitoring:
+  log_path: logs/predictions.jsonl
+  reference_path: reports/monitoring/reference.json
+  report_dir: reports/monitoring
+  window_size: 1000             # nombre de predictions recentes analysees
+  interval_seconds: 60          # frequence de verification de l'exporteur (src/monitoring/exporter.py)
+  min_samples: 100              # en dessous : pas assez de donnees pour conclure
+  psi_threshold: 0.2            # PSI > 0.2 => derive significative
+  ks_pvalue: 0.01               # KS : p-value < seuil => distributions differentes
+  min_mean_confidence: 0.5      # confiance moyenne en production sous ce seuil => alerte
+  max_no_detection_increase: 0.2   # hausse (absolue) du taux "aucune detection" vs reference

@@ -1,0 +1,44 @@
+name: Rollback
+
+# Retour arriere manuel : redeploie un tag d'image connu comme sain
+# (et, si demande, remet l'alias MLflow `production` sur une version anterieure du modele).
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement
+        type: choice
+        options: [staging, production]
+        required: true
+      image_tag:
+        description: Tag d'image stable vers lequel revenir
+        required: true
+      mlflow_version:
+        description: "(optionnel) version du modele MLflow a remettre en production"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Redeployer le tag
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ inputs.environment == 'production' && secrets.PROD_HOST || secrets.STAGING_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          TARGET: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          TAG: ${{ inputs.image_tag }}
+          MLFLOW_VERSION: ${{ inputs.mlflow_version }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
+            "cd /opt/sign-language && ./scripts/deploy.sh $TARGET $TAG"
+          if [ -n "$MLFLOW_VERSION" ]; then
+            ssh -i key "$SSH_USER@$SSH_HOST" \
+              "cd /opt/sign-language && python -m src.models.register rollback --to-version $MLFLOW_VERSION"
+          fi

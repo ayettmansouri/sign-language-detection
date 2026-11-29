@@ -1,0 +1,12 @@
+# Surcouche staging / prod : images PREBUILD tirees du registre (GHCR), jamais construites sur le serveur.
+#   docker compose --env-file envs/prod.env -f docker-compose.yml -f docker-compose.deploy.yml up -d
+services:
+  backend:
+    pull_policy: always
+    restart: always
+    deploy:
+      resources:
+        limits: {cpus: "2", memory: 1g}
+  frontend:
+    pull_policy: always
+    restart: always

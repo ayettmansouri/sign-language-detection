@@ -1,0 +1,68 @@
+groups:
+  - name: asl-service
+    rules:
+      - alert: ApiDown
+        expr: up{job="asl-backend"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "API injoignable"
+          description: "Prometheus ne peut plus scraper le backend depuis 1 minute."
+
+      - alert: ModelNotLoaded
+        expr: asl_model_loaded == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Aucun modele charge"
+          description: "L'API repond 503 : le fichier ONNX est absent ou invalide."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(asl_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(asl_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Plus de 5 % d'erreurs 5xx"
+          description: "Taux d'erreurs serveur sur 5 minutes : {{ $value | humanizePercentage }}."
+
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(asl_request_seconds_bucket{endpoint="/predict"}[5m]))) > 0.5
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Latence p95 de /predict > 500 ms"
+          description: "p95 = {{ $value }} s (objectif ENF-01 : < 0,5 s de bout en bout)."
+
+  - name: asl-model
+    rules:
+      - alert: DataDriftDetected
+        expr: asl_drift_detected == 1 and asl_drift_data_ready == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Drift detecte sur les donnees ou les predictions"
+          description: "Voir reports/monitoring/drift_report.html. Reentrainement recommande."
+
+      - alert: RetrainRecommended
+        expr: asl_retrain_recommended == 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Reentrainement recommande"
+          description: "Lancer le flow Prefect de reentrainement (workflow continuous-training)."
+
+      - alert: LowMeanConfidence
+        expr: asl_prod_mean_confidence < 0.5 and asl_drift_data_ready == 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Confiance moyenne du modele < 0,5"
+
+      - alert: DriftExporterStale
+        expr: time() - asl_drift_last_check_timestamp > 600
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Le controle de drift ne tourne plus depuis 10 min"

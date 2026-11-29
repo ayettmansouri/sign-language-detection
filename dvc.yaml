@@ -1,0 +1,67 @@
+# Pipeline reproductible :  prepare -> train -> export -> evaluate
+# Lancer :  dvc repro        (rejoue uniquement les etapes dont les dependances / parametres ont change)
+# Comparer : dvc metrics show / dvc metrics diff / dvc params diff
+stages:
+  prepare:
+    cmd: python -m src.data.dataset --config params.yaml
+    deps:
+      - data/raw
+      - src/data/dataset.py
+    params:
+      - data.yaml_path
+      - data.fail_on_leakage
+    metrics:
+      - reports/data/dataset_stats.json:
+          cache: false
+
+  train:
+    cmd: python -m src.models.train --config params.yaml
+    deps:
+      - data/raw
+      - reports/data/dataset_stats.json   # la validation du dataset precede l'entrainement
+      - src/models/train.py
+      - src/data/dataset.py
+    params:
+      - train
+      - mlflow.experiment_name
+    outs:
+      - models/best.pt
+      - reports/train:
+          cache: false
+
+  export:
+    cmd: python -m src.models.export --config params.yaml
+    deps:
+      - models/best.pt
+      - src/models/export.py
+    params:
+      - export
+    outs:
+      - models/best.onnx
+      - reports/export/onnx_info.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m src.models.evaluate --config params.yaml
+    deps:
+      - data/raw
+      - models/best.pt
+      - models/best.onnx
+      - src/models/evaluate.py
+      - src/models/gate.py
+      - backend/app/inference.py
+    params:
+      - evaluate
+      - gate
+      - export.imgsz
+      - monitoring.reference_path
+    outs:
+      - models/model_info.json:
+          cache: false
+      - reports/monitoring/reference.json:
+          cache: false
+      - reports/evaluate:
+          cache: false
+    metrics:
+      - reports/metrics.json:
+          cache: false

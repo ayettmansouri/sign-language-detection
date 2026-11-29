@@ -1,0 +1,13 @@
+# Image d'entrainement / reentrainement continu (CPU par defaut ; GPU : changer l'image de base).
+FROM python:3.11-slim
+WORKDIR /workspace
+RUN apt-get update && apt-get install -y --no-install-recommends git libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements-train.txt .
+RUN pip install --no-cache-dir -r requirements-train.txt
+COPY src/ ./src/
+COPY backend/app/ ./backend/app/
+COPY params.yaml dvc.yaml ./
+ENV PYTHONUNBUFFERED=1 MLFLOW_DISABLE_AGENT_HINT=1
+# data/, models/, mlruns/, reports/ sont montes en volumes (jamais dans l'image)
+CMD ["python", "-m", "src.orchestration.flows", "train"]

@@ -1,19 +1,28 @@
+# Profils :
+#   (aucun)        backend + frontend                       docker compose up --build
+#   monitoring     + drift-exporter, Prometheus, Alertmanager, Grafana
+#   mlops          + serveur MLflow, serveur Prefect
+#   train          service ponctuel d'entrainement          docker compose --profile train run --rm trainer
+# Tout en un :       docker compose --profile monitoring --profile mlops up --build
+# Environnements : docker compose --env-file envs/<dev|staging|prod>.env ...
 services:
 
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: asl_backend
+    image: ${REGISTRY:-local}/asl-backend:${IMAGE_TAG:-dev}
+    container_name: ${COMPOSE_PROJECT_NAME:-asl}_backend
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     volumes:
-      - ./models:/app/models:ro        # mount model files (read-only)
+      - ./models:/app/models:ro                 # poids .onnx + model_info.json (versionnes par DVC)
+      - prediction_logs:/app/logs               # journal des predictions (lu par drift-exporter)
     environment:
-      - MODEL_PATH=models/best.onnx
-      - INPUT_SIZE=416
+      MODEL_PATH: models/best.onnx
+      INPUT_SIZE: "416"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      APP_ENV: ${APP_ENV:-dev}
     healthcheck:
-      # python:3.11-slim n'a pas curl : on teste avec Python
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
       timeout: 10s
@@ -24,20 +33,73 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
       args:
         # URL de l'API vue depuis le NAVIGATEUR (pas depuis le reseau Docker)
-        VITE_API_URL: http://localhost:8000
-    container_name: asl_frontend
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    image: ${REGISTRY:-local}/asl-frontend:${IMAGE_TAG:-dev}
+    container_name: ${COMPOSE_PROJECT_NAME:-asl}_frontend
     ports:
-      - "3000:80"
+      - "${FRONTEND_PORT:-3000}:80"
     depends_on:
       - backend
     restart: unless-stopped
 
+  # ── Monitoring ────────────────────────────────────────────────────────────
+  drift-exporter:
+    profiles: [monitoring]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.drift
+    image: ${REGISTRY:-local}/asl-drift:${IMAGE_TAG:-dev}
+    volumes:
+      - prediction_logs:/app/logs:ro
+      - ./reports/monitoring:/app/reports/monitoring     # reference.json (lecture) + rapports (ecriture)
+    restart: unless-stopped
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./configs/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - backend
+      - alertmanager
+    restart: unless-stopped
+
+  alertmanager:
+    profiles: [monitoring]
+    image: prom/alertmanager:v0.27.0
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./configs/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    restart: unless-stopped
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}   # changer en staging / prod
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # ── MLOps ─────────────────────────────────────────────────────────────────
   mlflow:
+    profiles: [mlops]
     image: ghcr.io/mlflow/mlflow:v3.18.0
-    container_name: asl_mlflow
     ports:
       - "5000:5000"
     volumes:
@@ -46,10 +108,41 @@ services:
       mlflow server
       --backend-store-uri sqlite:////mlflow/mlruns/mlflow.db
       --default-artifact-root /mlflow/mlruns/artifacts
-      --host 0.0.0.0
-      --port 5000
+      --host 0.0.0.0 --port 5000
     restart: unless-stopped
+
+  prefect:
+    profiles: [mlops]
+    image: prefecthq/prefect:3-python3.11
+    command: prefect server start --host 0.0.0.0
+    ports:
+      - "4200:4200"
+    volumes:
+      - prefect_data:/root/.prefect
+    restart: unless-stopped
+
+  trainer:
+    profiles: [train]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.train
+    image: ${REGISTRY:-local}/asl-train:${IMAGE_TAG:-dev}
+    environment:
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-sqlite:///mlruns/mlflow.db}
+      ROBOFLOW_API_KEY: ${ROBOFLOW_API_KEY:-}
+    volumes:
+      - ./data:/workspace/data
+      - ./models:/workspace/models
+      - ./mlruns:/workspace/mlruns
+      - ./reports:/workspace/reports
+      - prediction_logs:/workspace/logs:ro
+
+volumes:
+  prediction_logs:
+  prometheus_data:
+  grafana_data:
+  prefect_data:
 
 networks:
   default:
-    name: asl_network
+    name: ${COMPOSE_PROJECT_NAME:-asl}_network

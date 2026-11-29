@@ -1,0 +1,12 @@
+# Exporteur Prometheus du drift (leger : numpy + scipy + prometheus-client).
+FROM python:3.11-slim
+WORKDIR /app
+RUN pip install --no-cache-dir "numpy>=1.26,<2.0" "scipy>=1.11" "prometheus-client>=0.20" "pyyaml>=6.0"
+COPY src/__init__.py ./src/__init__.py
+COPY src/utils/ ./src/utils/
+COPY src/monitoring/ ./src/monitoring/
+COPY params.yaml ./
+RUN useradd -m monitor && mkdir -p /app/reports/monitoring && chown -R monitor /app/reports
+USER monitor
+EXPOSE 8001
+CMD ["python", "-m", "src.monitoring.exporter", "--config", "params.yaml", "--port", "8001"]

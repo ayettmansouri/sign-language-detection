@@ -12,12 +12,15 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-dvc-storagesign-language
+dvc-storage
+*.pt
+*.onnx
 *.pth
 *.ckpt
 *.zip
 
 # MLflow / experiment outputs
+mlruns/
 
 mlartifacts/
 runs/
@@ -43,3 +46,17 @@ kaggle.json
 *.out
 *.toc
 *.synctex.gz
+
+# Runtime / generated artefacts
+logs/
+.deploy/
+runs/
+reports/evaluate/
+reports/registry/
+reports/monitoring/drift_report.*
+*.stackdump
+.coverage
+coverage.xml
+.pytest_cache/
+.dvc/cache/
+.dvc/tmp/

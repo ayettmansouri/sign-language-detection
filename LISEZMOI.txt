@@ -1,0 +1,23 @@
+Paquet "projet complet" - a copier a la RACINE du depot (accepter de remplacer les fichiers existants).
+
+Contenu (voir README.md et docs/ pour le detail) :
+  dvc.yaml, params.yaml          pipeline reproductible prepare -> train -> export -> evaluate
+  src/                           data (validation/ingestion), models (train, export, evaluate, gate, register),
+                                 monitoring (drift PSI/KS + exporteur Prometheus), orchestration (flows Prefect)
+  backend/                       API : inference vectorisee, logs JSON, metriques Prometheus, tests (47)
+  tests/                         tests ML / registry / drift / flows / deploiement (41 + 1 pipeline reel optionnel)
+  .github/workflows/             ci, docker-build, deploy, rollback, continuous-training
+  docker/, docker-compose*.yml   images entrainement + drift, profils monitoring / mlops / train
+  configs/, envs/, scripts/      Prometheus, alertes, Grafana, dev/staging/prod, smoke test + rollback
+  docs/                          ARCHITECTURE, DEPLOYMENT, MONITORING, API, COMPLIANCE, openapi.json
+  frontend/                      + ESLint (npm run lint) et package-lock.json (necessaire a `npm ci` en CI)
+
+A FAIRE UNE SEULE FOIS apres la copie :
+  1) dvc remove models/best.pt.dvc models/best.onnx.dvc      (sinon "output is specified in ... overlapping")
+  2) pip install -r requirements.txt
+  3) git add -A && git commit
+  4) Premier "dvc repro" (re-entraine : a lancer sur GPU/Colab), puis dvc push + commit de dvc.lock
+  5) GitHub : environnements staging/production, secrets (voir docs/DEPLOYMENT.md section 5)
+
+SECURITE : une cle API Roboflow est en clair dans notebooks/train_sign_detection.ipynb -> la REGENERER
+dans Roboflow, utiliser les secrets Colab et effacer les sorties du notebook avant de commiter.

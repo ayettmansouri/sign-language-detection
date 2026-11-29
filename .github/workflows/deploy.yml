@@ -1,0 +1,70 @@
+name: Deploy
+
+# staging : automatique apres un build reussi sur main.
+# production : manuelle (workflow_dispatch) et soumise a l'approbation de l'environnement `production`
+# (Settings > Environments > production > Required reviewers).
+on:
+  workflow_run:
+    workflows: ["Docker build & push"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement cible
+        type: choice
+        options: [staging, production]
+        default: staging
+      image_tag:
+        description: Tag d'image (SHA court) a deployer
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency: deploy-staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resoudre le tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=$(echo '${{ github.event.workflow_run.head_sha }}' | cut -c1-7)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploiement (smoke test + rollback automatique)
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ secrets.STAGING_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
+            "cd /opt/sign-language && git pull --ff-only && ./scripts/deploy.sh staging $TAG"
+
+  production:
+    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: deploy-production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploiement (smoke test + rollback automatique)
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ secrets.PROD_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
+            "cd /opt/sign-language && git pull --ff-only && ./scripts/deploy.sh prod $TAG"
