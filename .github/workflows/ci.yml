@@ -82,7 +82,8 @@ jobs:
       - name: dvc.yaml
         run: |
           pip install "dvc>=3.50,<4.0"
-          dvc init --no-scm -q && dvc dag
+          dvc dag
+          dvc stage list
       - name: actionlint
         run: |
           bash <(curl -s https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
