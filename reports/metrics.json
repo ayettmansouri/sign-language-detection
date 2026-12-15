@@ -1,0 +1,59 @@
+{
+  "f1": 0.6643,
+  "gate": {
+    "failures": [
+      "map50=0.7388 (attendu >= 0.9)",
+      "map50_95=0.6453 (attendu >= 0.65)"
+    ],
+    "passed": false,
+    "thresholds": {
+      "max_latency_ms_p95": 100,
+      "min_improvement": 0.0,
+      "min_map50": 0.9,
+      "min_map50_95": 0.65
+    }
+  },
+  "latency_ms_p50": 57.725,
+  "latency_ms_p95": 72.178,
+  "latency_source": "test_images",
+  "latency_total_ms_p50": 96.15,
+  "latency_total_ms_p95": 156.989,
+  "map50": 0.7388,
+  "map50_95": 0.6453,
+  "n_eval_images": 144,
+  "onnx_size_mb": 12.7,
+  "per_class_map50": {
+    "A": 0.995,
+    "B": 0.995,
+    "C": 0.8494,
+    "D": 0.745,
+    "F": 0.5373,
+    "G": 0.9253,
+    "H": 0.9007,
+    "I": 0.5185,
+    "J": 0.6535,
+    "K": 0.5381,
+    "M": 0.2833,
+    "N": 0.1781,
+    "O": 0.9236,
+    "P": 0.995,
+    "Q": 0.647,
+    "R": 0.7172,
+    "S": 0.7307,
+    "T": 0.4451,
+    "U": 0.333,
+    "V": 0.8411,
+    "W": 0.995,
+    "X": 0.995,
+    "Y": 0.995,
+    "Z": 0.995
+  },
+  "precision": 0.6437,
+  "recall": 0.6863,
+  "split": "test",
+  "weakest_classes": {
+    "M": 0.2833,
+    "N": 0.1781,
+    "U": 0.333
+  }
+}

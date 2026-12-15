@@ -9,7 +9,7 @@ data:
 train:
   model: yolov8n.pt             # poids pre-entraines COCO
   imgsz: 416
-  epochs: 50
+  epochs: 2
   batch: 16
   seed: 0
   workers: 4

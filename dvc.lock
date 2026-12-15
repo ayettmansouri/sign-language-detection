@@ -1,0 +1,153 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.data.dataset --config params.yaml
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 8b3e3c88c8369683461b1e37a02fe149.dir
+      size: 173635019
+      nfiles: 4899
+    - path: src/data/dataset.py
+      hash: md5
+      md5: da815da7f25b24fb539e77f9505da78e
+      size: 9057
+    params:
+      params.yaml:
+        data.fail_on_leakage: false
+        data.yaml_path: data/raw/data.yaml
+    outs:
+    - path: reports/data/dataset_stats.json
+      hash: md5
+      md5: 965d7a86bd4f15744bb42818b91ed152
+      size: 2513
+  train:
+    cmd: python -m src.models.train --config params.yaml
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 8b3e3c88c8369683461b1e37a02fe149.dir
+      size: 173635019
+      nfiles: 4899
+    - path: reports/data/dataset_stats.json
+      hash: md5
+      md5: 965d7a86bd4f15744bb42818b91ed152
+      size: 2513
+    - path: src/data/dataset.py
+      hash: md5
+      md5: da815da7f25b24fb539e77f9505da78e
+      size: 9057
+    - path: src/models/train.py
+      hash: md5
+      md5: e4671a7ee0b5bb6ae0962f4c7489ccb1
+      size: 4995
+    params:
+      params.yaml:
+        mlflow.experiment_name: sign-language-pipeline
+        train:
+          model: yolov8n.pt
+          imgsz: 416
+          epochs: 2
+          batch: 16
+          seed: 0
+          workers: 4
+          device: ''
+          run_name: e1_yolov8n
+          project_dir: runs/train
+          output_model: models/best.pt
+    outs:
+    - path: models/best.pt
+      hash: md5
+      md5: 4f0b3aef21ee6d5991a4601bafec9432
+      size: 6477802
+    - path: reports/train
+      hash: md5
+      md5: b8020e44a7d1c6af20afeec0f72c0e30.dir
+      size: 2121659
+      nfiles: 9
+  export:
+    cmd: python -m src.models.export --config params.yaml
+    deps:
+    - path: models/best.pt
+      hash: md5
+      md5: 4f0b3aef21ee6d5991a4601bafec9432
+      size: 6477802
+    - path: src/models/export.py
+      hash: md5
+      md5: 6cbf4a22faa4b0c2eea2a7897d32a8df
+      size: 2378
+    params:
+      params.yaml:
+        export:
+          imgsz: 416
+          output_onnx: models/best.onnx
+    outs:
+    - path: models/best.onnx
+      hash: md5
+      md5: ecc0006b8f3ef8978c96f79fa6490108
+      size: 12700427
+    - path: reports/export/onnx_info.json
+      hash: md5
+      md5: 2d63710d4490269596622580c13f404d
+      size: 138
+  evaluate:
+    cmd: python -m src.models.evaluate --config params.yaml
+    deps:
+    - path: backend/app/inference.py
+      hash: md5
+      md5: 8e46390e17fff660740e3ab58c9ee49b
+      size: 7994
+    - path: data/raw
+      hash: md5
+      md5: c70986f6d591df2c4a6302e65729e24d.dir
+      size: 173671350
+      nfiles: 4900
+    - path: models/best.onnx
+      hash: md5
+      md5: ecc0006b8f3ef8978c96f79fa6490108
+      size: 12700427
+    - path: models/best.pt
+      hash: md5
+      md5: 4f0b3aef21ee6d5991a4601bafec9432
+      size: 6477802
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 509396bade6d4debd9f02b589ced15d5
+      size: 9044
+    - path: src/models/gate.py
+      hash: md5
+      md5: 3911bf6c4a9c042a2c26911a7940fa26
+      size: 855
+    params:
+      params.yaml:
+        evaluate:
+          split: test
+          bench_runs: 50
+          conf: 0.25
+          iou: 0.45
+          reference_max_images: 500
+        export.imgsz: 416
+        gate:
+          min_map50: 0.9
+          min_map50_95: 0.65
+          max_latency_ms_p95: 100
+          min_improvement: 0.0
+        monitoring.reference_path: reports/monitoring/reference.json
+    outs:
+    - path: models/model_info.json
+      hash: md5
+      md5: 66caabc9cdb5e16c926b4af1cf5e2408
+      size: 261
+    - path: reports/evaluate
+      hash: md5
+      md5: ff58f7c1db617c2d51f7e4dd6e0c3b17.dir
+      size: 3971904
+      nfiles: 12
+    - path: reports/metrics.json
+      hash: md5
+      md5: 0b214029a55742da27f5f9c7165861b3
+      size: 1172
+    - path: reports/monitoring/reference.json
+      hash: md5
+      md5: 6af4917d090ddafac874c4a61b9cf03e
+      size: 5745
