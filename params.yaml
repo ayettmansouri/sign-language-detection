@@ -1,6 +1,3 @@
-# Source unique des hyperparametres, seuils et chemins du pipeline.
-# Suivi par DVC (section `params:` de dvc.yaml) : modifier une valeur => l'etape concernee est rejouee.
-
 data:
   yaml_path: data/raw/data.yaml
   fail_on_leakage: false        # true => dvc repro echoue si une image est dans 2 decoupages

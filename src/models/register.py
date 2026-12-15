@@ -1,21 +1,3 @@
-"""MLflow Model Registry : enregistrement, staging, promotion en production et rollback.
-
-Cycle de vie d'un modele :
-  1. `register`  : enregistre la version (poids .pt + .onnx du run d'entrainement) avec ses metriques ;
-                   si le quality gate est valide -> alias `staging`, sinon version marquee `gate=failed` ;
-  2. `promote`   : la version `staging` devient `production` seulement si elle est au moins aussi bonne
-                   (mAP@0.5 + min_improvement) que le modele de production actuel ;
-  3. `rollback`  : `production` revient a la version precedente (la derniere ayant passe le gate).
-
-On utilise les ALIAS MLflow (`staging`, `production`) : les « stages » sont deprecies depuis MLflow 2.9.
-
-Usage :
-  python -m src.models.register register   [--config params.yaml]
-  python -m src.models.register promote
-  python -m src.models.register rollback [--to-version 3]
-  python -m src.models.register status
-"""
-
 import argparse
 import json
 import sys
@@ -41,7 +23,6 @@ def make_client(params: dict) -> MlflowClient:
 
 
 def _alias_version(client: MlflowClient, name: str, alias: str):
-    """Version portant l'alias, ou None."""
     try:
         return client.get_model_version_by_alias(name, alias)
     except MlflowException:
@@ -58,7 +39,6 @@ def _ensure_model(client: MlflowClient, name: str) -> None:
 def register(
     params: dict, client: Optional[MlflowClient] = None, run_info: Optional[dict] = None, metrics: Optional[dict] = None
 ) -> dict:
-    """Enregistre le dernier modele entraine et le place en staging s'il passe le quality gate."""
     client = client or make_client(params)
     name = get(params, "registry.model_name", "sign-language-yolov8")
     staging_alias = get(params, "registry.staging_alias", "staging")
@@ -67,7 +47,6 @@ def register(
     metrics = metrics or json.loads(Path(METRICS).read_text(encoding="utf-8"))
     run_id = run_info["run_id"]
 
-    # les fichiers .onnx et model_info.json sont produits apres l'entrainement : on les rattache au run
     for extra in (get(params, "export.output_onnx", "models/best.onnx"), "models/model_info.json"):
         if Path(extra).is_file():
             client.log_artifact(run_id, extra, "weights")

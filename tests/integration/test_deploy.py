@@ -1,5 +1,3 @@
-"""Deploiement : smoke test contre un vrai serveur uvicorn (modele ONNX factice) + rollback automatique."""
-
 import os
 import shutil
 import socket
@@ -93,7 +91,9 @@ def run_deploy(work, env, tag):
     )
 
 
-@pytest.mark.skipif(shutil.which("bash") is None, reason="bash requis")
+# deploy.sh s'execute sur les serveurs Linux : ce test (faux `docker` en script sh, PATH separe par ":")
+# n'a de sens que sous Linux/macOS. Sous Windows, `bash` pointe vers WSL et le test echoue sans rapport avec le code.
+@pytest.mark.skipif(sys.platform == "win32" or shutil.which("bash") is None, reason="necessite bash sous Linux/macOS")
 def test_deploy_success_records_tag_then_failure_rolls_back(server, tmp_path):
     base, port = server
     work, env, log = _sandbox(tmp_path, port)
