@@ -1,0 +1,49 @@
+name: Continuous training
+
+# CT : declenche par un calendrier, a la main, ou par une alerte de drift (repository_dispatch).
+# Le flow Prefect `continuous_training` ne reentraine que si le drift l'exige (ou si `force`).
+# Un modele n'est promu que s'il passe le quality gate ET bat le modele en production.
+on:
+  schedule:
+    - cron: "0 3 * * 1"          # chaque lundi, 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Reentrainer meme sans drift
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [drift-alert]          # appele par Alertmanager (webhook) ou un script
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    # donnees (DVC) et GPU : utiliser un runner auto-heberge (variable de depot CT_RUNNER)
+    runs-on: ${{ vars.CT_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 360
+    env:
+      MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-train.txt
+      - run: pip install -r requirements-train.txt
+      - name: Recuperer donnees et poids (DVC)
+        run: dvc pull
+      - name: Controle de drift puis reentrainement conditionnel
+        run: |
+          python -m src.orchestration.flows continuous ${{ inputs.force && '--force' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ct-reports
+          path: |
+            reports/
+            !reports/evaluate/**
+          if-no-files-found: ignore

@@ -107,7 +107,5 @@ def test_visualize_returns_image(client):
 
 
 def test_visualize_invalid_file_type(client):
-    response = client.post(
-        "/predict/visualize", files={"file": ("test.pdf", b"fake", "application/pdf")}
-    )
+    response = client.post("/predict/visualize", files={"file": ("test.pdf", b"fake", "application/pdf")})
     assert response.status_code == 400

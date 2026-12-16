@@ -37,8 +37,13 @@ COPY app/ ./app/
 ENV MODEL_PATH=models/best.onnx
 ENV INPUT_SIZE=416
 
+# Journal des predictions (sans images) : dossier inscriptible par l'utilisateur non-root.
+# Monte comme volume nomme dans docker-compose (herite des droits definis ici).
+ENV PREDICTION_LOG_PATH=/app/logs/predictions.jsonl
+ENV MODEL_INFO_PATH=models/model_info.json
+
 # Non-root user for security
-RUN useradd -m appuser
+RUN useradd -m appuser && mkdir -p /app/logs && chown appuser:appuser /app/logs
 USER appuser
 
 EXPOSE 8000

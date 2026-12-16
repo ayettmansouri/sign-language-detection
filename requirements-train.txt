@@ -1,0 +1,15 @@
+# Image d'entrainement / orchestration (docker/Dockerfile.train) : sans Jupyter ni outils de dev.
+ultralytics>=8.3,<9.0
+onnx>=1.16
+onnxruntime>=1.18
+onnxslim>=0.1.82
+dvc>=3.50,<4.0
+mlflow>=3.0,<4.0
+prefect>=3.0,<4.0
+prometheus-client>=0.20
+scipy>=1.11
+numpy>=1.26,<2.0
+pandas>=2.1
+pillow>=10.0
+opencv-python-headless>=4.9
+pyyaml>=6.0

@@ -1,0 +1,16 @@
+# Alertmanager : routage minimal. Remplacer le receiver par un webhook Slack / e-mail en production.
+route:
+  receiver: default
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: default
+      repeat_interval: 1h
+
+receivers:
+  - name: default
+    # webhook_configs:
+    #   - url: https://hooks.slack.com/services/XXX   # ne JAMAIS commiter l'URL reelle
