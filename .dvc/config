@@ -1,4 +1,4 @@
 [core]
     remote = storage
 ['remote "storage"']
-    url = ../dvc-storagesign-language
+    url = ../dvc-storage

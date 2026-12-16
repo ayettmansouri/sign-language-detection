@@ -182,7 +182,7 @@ def status(params: dict, client: Optional[MlflowClient] = None) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description="MLflow model registry utility")
     ap.add_argument("action", choices=["register", "promote", "rollback", "status"])
     ap.add_argument("--config", default="params.yaml")
     ap.add_argument("--to-version", type=int, default=None)
