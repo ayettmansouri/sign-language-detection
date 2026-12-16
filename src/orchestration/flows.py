@@ -1,3 +1,23 @@
+"""Orchestration Prefect : pipeline d'entrainement, controle de drift et reentrainement continu (CT).
+
+Flows :
+  * training_pipeline   : validation donnees -> entrainement -> export ONNX -> evaluation + quality gate
+                          -> enregistrement (staging) -> promotion (production) si meilleur ;
+  * ingestion_flow      : telecharge de nouvelles donnees, les versionne (DVC) et les valide ;
+  * monitoring_flow     : calcule le rapport de drift sur le journal de production ;
+  * continuous_training : monitoring_flow ; si reentrainement recommande -> training_pipeline.
+
+Gestion des erreurs : chaque tache est tracee par Prefect (etat, logs, duree) ; seules les taches
+exposees a des pannes transitoires (MLflow) ont des `retries`. Un modele qui echoue au quality gate
+n'est PAS une erreur technique : le flow se termine avec le statut "rejected".
+
+Usage :
+  python -m src.orchestration.flows ingest                # nouvelles donnees (ROBOFLOW_API_KEY requis)
+  python -m src.orchestration.flows train                 # un entrainement
+  python -m src.orchestration.flows check-drift
+  python -m src.orchestration.flows continuous [--force]
+  python -m src.orchestration.flows serve --cron "0 3 * * *"   # planifie le CT (processus long)
+"""
 import argparse
 import sys
 from typing import Optional

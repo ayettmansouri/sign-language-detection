@@ -1,7 +1,7 @@
 {
-  "run_id": "5c3226b1c5184ca5b3165ce3c1ec3730",
+  "run_id": "852ad3c25f9941739c20d6477b78924d",
   "experiment_id": "2",
   "run_name": "e1_yolov8n",
-  "git_sha": "66ad03b4adc556eb6c4615565f832e9c802e74e3",
-  "data_md5": "8b3e3c88c8369683461b1e37a02fe149.dir"
+  "git_sha": "47bed73b87aff5580b83783cb4d7d71b7106e434",
+  "data_md5": "c70986f6d591df2c4a6302e65729e24d.dir"
 }
