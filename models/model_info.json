@@ -1,9 +1,9 @@
 {
-  "model_version": "yolov8n-asl-e1_yolov8n-47bed73",
+  "model_version": "yolov8n-asl-e1_yolov8n-66ad03b",
   "architecture": "YOLOv8N",
-  "map50": 0.7417,
-  "map50_95": 0.6266,
+  "map50": 0.9435,
+  "map50_95": 0.7624,
   "classes": 24,
-  "git_sha": "47bed73b87aff5580b83783cb4d7d71b7106e434",
-  "data_md5": "c70986f6d591df2c4a6302e65729e24d.dir"
+  "git_sha": "66ad03b4adc556eb6c4615565f832e9c802e74e3",
+  "data_md5": "8b3e3c88c8369683461b1e37a02fe149.dir"
 }
