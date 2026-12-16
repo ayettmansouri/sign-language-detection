@@ -1,3 +1,11 @@
+"""MLflow Model Registry : enregistrement, staging, promotion en production et rollback.
+
+Cycle de vie d'un modèle :
+  1. register : enregistre la version ; alias `staging` si le quality gate est validé,
+                sinon version marquée gate=failed ;
+  2. promote  : staging -> production seulement si mAP@0.5 >= production actuelle + min_improvement ;
+  3. rollback : `production` revient à la dernière version précédente ayant passé le gate.
+"""
 import argparse
 import json
 import sys

@@ -13,8 +13,6 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 dvc-storage
-*.pt
-*.onnx
 *.pth
 *.ckpt
 *.zip
