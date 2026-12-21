@@ -1,3 +1,12 @@
+"""MLflow Model Registry : enregistrement, staging, promotion en production et rollback.
+
+Cycle de vie d'un modèle :
+  1. register : enregistre la version ; alias `staging` si le quality gate est validé,
+                sinon version marquée gate=failed ;
+  2. promote  : staging -> production seulement si mAP@0.5 >= production actuelle + min_improvement ;
+  3. rollback : `production` revient à la dernière version précédente ayant passé le gate.
+"""
+
 import argparse
 import json
 import sys
@@ -182,7 +191,7 @@ def status(params: dict, client: Optional[MlflowClient] = None) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description="MLflow model registry utility")
     ap.add_argument("action", choices=["register", "promote", "rollback", "status"])
     ap.add_argument("--config", default="params.yaml")
     ap.add_argument("--to-version", type=int, default=None)

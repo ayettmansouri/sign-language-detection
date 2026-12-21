@@ -1,8 +1,8 @@
 {
   "model_version": "yolov8n-asl-e1_yolov8n-66ad03b",
   "architecture": "YOLOv8N",
-  "map50": 0.7388,
-  "map50_95": 0.6453,
+  "map50": 0.9435,
+  "map50_95": 0.7624,
   "classes": 24,
   "git_sha": "66ad03b4adc556eb6c4615565f832e9c802e74e3",
   "data_md5": "8b3e3c88c8369683461b1e37a02fe149.dir"
